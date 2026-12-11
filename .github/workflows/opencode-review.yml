@@ -1,10 +1,12 @@
 name: opencode-review
 
-# OpenCode reviews every same-repo pull request in GitHub Actions and posts
-# its verdict as a PR comment. A separate, deterministic (non-LLM) job then
-# auto-merges only Dependabot patch/minor bumps with all checks green:
-# for 0.x versions only patch bumps qualify. Anything doubtful is labelled
-# `needs-human-input` and left for the maintainer -- it is never merged.
+# OpenCode automatically reviews Dependabot pull requests only (manual
+# workflow_dispatch runs may target any PR) and posts its verdict as a PR
+# comment, so AI credits are spent on dependency bumps, not every PR. A
+# separate, deterministic (non-LLM) job then auto-merges only Dependabot
+# patch/minor bumps with all checks green: for 0.x versions only patch
+# bumps qualify. Anything doubtful is labelled `needs-human-input` and
+# left for the maintainer -- it is never merged.
 #
 # Required setup (Settings > Secrets and variables > Actions):
 #   Secret  OPENCODE_API_KEY   OpenCode Go API key. Without it every run
@@ -40,7 +42,8 @@ jobs:
     name: OpenCode review
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      github.event.pull_request.head.repo.full_name == github.repository
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.user.login == 'dependabot[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
