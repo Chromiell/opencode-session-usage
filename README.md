@@ -272,3 +272,6 @@ this plugin does none of those things. That is a compatibility statement, not
 legal advice — review the current
 [Terms of Service](https://opencode.ai/legal/terms-of-service) before
 redistributing or operating it as a service.
+
+<!-- free-title-smoke-test -->
+Smoke test marker for the free title-model pin. Do not merge.
