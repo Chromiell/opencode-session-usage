@@ -272,3 +272,8 @@ this plugin does none of those things. That is a compatibility statement, not
 legal advice — review the current
 [Terms of Service](https://opencode.ai/legal/terms-of-service) before
 redistributing or operating it as a service.
+
+## Smoke test 2
+
+<!-- smoke-test-comment-trigger -->
+Added only to smoke-test the @opencode comment trigger. Do not merge.
