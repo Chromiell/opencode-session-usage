@@ -9,7 +9,8 @@ name: opencode-review
 # Required setup (Settings > Secrets and variables > Actions):
 #   Secret  OPENCODE_API_KEY   OpenCode Go API key. Without it every run
 #                              exits early with a notice and does nothing.
-#   Variable OPENCODE_MODEL    Optional. Defaults to opencode-go/kimi-k3.
+#   Variable OPENCODE_MODEL    Optional. Defaults to
+#                              opencode-go/deepseek-v4.1-flash.
 #   Secret  MERGE_TOKEN        Optional fine-grained PAT (contents +
 #                              pull-requests write on this repo). When set,
 #                              merges made with it trigger post-merge CI on
@@ -27,7 +28,7 @@ on:
         type: number
 
 env:
-  OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL || 'opencode-go/kimi-k3' }}
+  OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL || 'opencode-go/deepseek-v4.1-flash' }}
   GH_REPO: ${{ github.repository }}
 
 concurrency:
