@@ -219,8 +219,14 @@ jobs:
             gh pr edit "$PR_NUMBER" --repo "$GH_REPO" \
               --add-label needs-human-input || true
           fi
+          # upload-artifact strips the common review/ prefix, so locate it.
+          body_file="$(find . -name comment.md -print -quit)"
+          if [ -z "$body_file" ]; then
+            echo "::error::comment.md from the review artifact was not found."
+            exit 1
+          fi
           gh pr comment "$PR_NUMBER" --repo "$GH_REPO" \
-            --body-file review/comment.md
+            --body-file "$body_file"
 
   merge:
     name: Auto-merge approved Dependabot bump
