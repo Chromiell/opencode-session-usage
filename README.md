@@ -272,3 +272,9 @@ this plugin does none of those things. That is a compatibility statement, not
 legal advice — review the current
 [Terms of Service](https://opencode.ai/legal/terms-of-service) before
 redistributing or operating it as a service.
+
+## Smoke test
+
+<!-- smoke-test-opencode-review -->
+This section was added only to smoke-test the OpenCode review
+workflow and is not intended to be merged.
