@@ -36,6 +36,9 @@ on:
 
 env:
   OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL || 'opencode-go/deepseek-v4.1-flash' }}
+  # The hidden title agent otherwise uses the provider small model
+  # (GPT-6 Luna on Go) for every run; pin it to a free Zen model instead.
+  OPENCODE_TITLE_MODEL: ${{ vars.OPENCODE_TITLE_MODEL || 'opencode/mimo-v2.6-flash-free' }}
   GH_REPO: ${{ github.repository }}
 
 concurrency:
@@ -116,6 +119,22 @@ jobs:
           set -euo pipefail
           npm ci --ignore-scripts --no-audit --no-fund
           npm install --global @opencode/cli@2.5.1
+
+      - name: Pin title agent to a free model
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/opencode"
+          cat > "$HOME/.config/opencode/opencode.json" <<EOF
+          {
+            "\$schema": "https://opencode.ai/config.json",
+            "agents": {
+              "title": {
+                "model": "${OPENCODE_TITLE_MODEL}"
+              }
+            }
+          }
+          EOF
 
       - name: Run OpenCode review
         if: steps.gate.outputs.skip != 'true'
