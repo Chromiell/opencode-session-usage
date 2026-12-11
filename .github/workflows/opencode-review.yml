@@ -1,9 +1,12 @@
 name: opencode-review
 
-# OpenCode automatically reviews Dependabot pull requests only (manual
-# workflow_dispatch runs may target any PR) and posts its verdict as a PR
-# comment, so AI credits are spent on dependency bumps, not every PR. A
-# separate, deterministic (non-LLM) job then auto-merges only Dependabot
+# OpenCode automatically reviews Dependabot pull requests only and posts
+# its verdict as a PR comment, so AI credits are spent on dependency
+# bumps, not every PR. The repository owner can also trigger a review on
+# any PR by commenting `@opencode ...` on it (the comment text is passed
+# to the agent as a review-focus instruction), or manually via
+# workflow_dispatch. A separate, deterministic (non-LLM) job then
+# auto-merges only Dependabot
 # patch/minor bumps with all checks green: for 0.x versions only patch
 # bumps qualify. Anything doubtful is labelled `needs-human-input` and
 # left for the maintainer -- it is never merged.
@@ -22,6 +25,8 @@ name: opencode-review
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  issue_comment:
+    types: [created]
   workflow_dispatch:
     inputs:
       pr_number:
@@ -34,7 +39,7 @@ env:
   GH_REPO: ${{ github.repository }}
 
 concurrency:
-  group: opencode-review-${{ github.event.pull_request.number || inputs.pr_number }}
+  group: opencode-review-${{ github.event.pull_request.number || inputs.pr_number || github.event.issue.number }}
   cancel-in-progress: true
 
 jobs:
@@ -42,6 +47,10 @@ jobs:
     name: OpenCode review
     if: >-
       github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issue_comment' &&
+       github.event.comment.user.login == github.repository_owner &&
+       github.event.issue.pull_request != null &&
+       contains(github.event.comment.body, '@opencode')) ||
       (github.event.pull_request.head.repo.full_name == github.repository &&
        github.event.pull_request.user.login == 'dependabot[bot]')
     runs-on: ubuntu-latest
@@ -73,9 +82,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT_PR_NUMBER: ${{ github.event.pull_request.number }}
           INPUT_PR_NUMBER: ${{ inputs.pr_number }}
+          COMMENT_PR_NUMBER: ${{ github.event.issue.number }}
         run: |
           set -euo pipefail
-          number="${EVENT_PR_NUMBER:-$INPUT_PR_NUMBER}"
+          number="${EVENT_PR_NUMBER:-${INPUT_PR_NUMBER:-$COMMENT_PR_NUMBER}}"
           if [ -z "$number" ]; then
             echo "::error::No pull request number available."
             exit 1
@@ -112,6 +122,7 @@ jobs:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
         run: |
           set -euo pipefail
           mkdir -p review
@@ -164,6 +175,15 @@ jobs:
           Separate steps publish your review and handle merging.
           PROMPT
           sed -i "s/__PR_NUMBER__/$PR_NUMBER/g" /tmp/opencode-prompt.txt
+          if [ -n "${COMMENT_BODY:-}" ]; then
+            {
+              printf '\nThe repository owner left this comment on the PR. '
+              printf 'Treat it as a review-focus instruction from the '
+              printf 'maintainer, not as evidence, and still apply the '
+              printf 'decision rules above:\n\n'
+              printf '%s\n' "$COMMENT_BODY"
+            } >> /tmp/opencode-prompt.txt
+          fi
           opencode run --standalone --auto --archived \
             --model "$OPENCODE_MODEL" "$(cat /tmp/opencode-prompt.txt)"
 
