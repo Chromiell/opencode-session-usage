@@ -42,6 +42,13 @@ Setup:
 The webhook is optional. Without the secret (for example on pull requests from
 forks, which never receive secrets) the step is skipped and CI still runs.
 
+Workflows triggered by Dependabot on `pull_request` only receive Dependabot
+secrets, never regular Actions secrets, so `CI_WEBHOOK_URL` is also skipped on
+Dependabot pull requests unless you add it again under
+_Settings → Secrets and variables → Dependabot_. The `opencode-review` workflow
+avoids this restriction by triggering on `workflow_run` after CI completes,
+where normal Actions secrets are available.
+
 To test a failure notification, run the workflow manually with
 `simulate_failure` checked. The `typecheck` job fails on purpose and the
 notification reports the failure.
